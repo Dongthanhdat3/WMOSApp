@@ -138,8 +138,10 @@ extension Launcher {
     transitionID += 1
     let token = transitionID
     let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    let duration: Double = reduced ? 0.10 : (opening ? 0.225 : 0.17)
-    let ease = CAMediaTimingFunction(controlPoints: 0.18, 0.54, 0.4, 1)
+    let duration: Double = reduced ? 0.10 : (opening ? 0.225 : 0.210)
+    let ease = opening || reduced
+      ? CAMediaTimingFunction(controlPoints: 0.18, 0.54, 0.4, 1)
+      : CAMediaTimingFunction(controlPoints: 0.24, 0.40, 0.44, 1)
     let from = layer.presentation()?.transform
     let resting = zoom(layer, scale: reduced ? 1 : 0.965)
     let transform = CABasicAnimation(keyPath: "transform")
@@ -160,7 +162,12 @@ extension Launcher {
     } completionHandler: { [weak self] in
       Task { @MainActor in
         guard let self, self.transitionID == token else { return }
-        if !opening { self.hide() }
+        if !opening {
+          self.hide()
+        } else if Date().timeIntervalSince(self.lastScan) > 8 {
+          self.lastScan = Date()
+          self.lib.scan()
+        }
         self.surface?.layer?.removeAnimation(forKey: "corner")
       }
     }

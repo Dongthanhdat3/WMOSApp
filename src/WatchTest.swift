@@ -27,8 +27,8 @@
       lib.scan()
       show()
       try await waitFor { !lib.scanning }
-      guard let current = lib.apps[cp]?.iconSource else { fatalError("Missing CP") }
-      print("CP icon", current.url.path)
+      guard let current = lib.apps[cp]?.iconSource else { fatalError("Missing Sixtwo Stash") }
+      print("Stash icon", current.url.path)
       let green = try Data(contentsOf: current.url)
       let image = lib.icon(cp)
       try image.tiffRepresentation?.write(to: URL(fileURLWithPath: "renderedCP.tiff"))
@@ -41,7 +41,7 @@
       let info = ["CFBundleIdentifier": probe, "CFBundleIconFile": "Probe", "CFBundleVersion": "1"]
       try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         .write(to: app.appendingPathComponent("Contents/Info.plist"))
-      try Data(contentsOf: Bundle.main.url(forResource: "WMOS", withExtension: "icns")!).write(
+      try Data(contentsOf: Bundle.main.url(forResource: "Sixtwo Launch", withExtension: "icns")!).write(
         to: icon)
       try await waitFor {
         self.board.list.contains(probe) && self.lib.apps[probe]?.iconSource != nil

@@ -111,7 +111,9 @@ func discover(_ roots: [String]) -> [String: Item] {
         ? (try? URL(resolvingAliasFileAt: url, options: [.withoutUI, .withoutMounting])) ?? url
         : url
       guard let info = appInfo(target), let id = info["CFBundleIdentifier"] as? String, !id.isEmpty,
-        id != Bundle.main.bundleIdentifier, items[id] == nil,
+        id != Bundle.main.bundleIdentifier,
+        items[id] == nil || (id == "vn.cp.clipboard" && url.path == "/Applications/Sixtwo Stash.app")
+          || (id == "vn.wmos.launcher" && url.path == "/Applications/Sixtwo Launch.app"),
         info["LSBackgroundOnly"] as? Bool != true
       else { continue }
       let file = url.deletingPathExtension().lastPathComponent

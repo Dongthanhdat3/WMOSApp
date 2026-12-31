@@ -36,12 +36,16 @@
         // Insert in the mock test harness, after show() has settled.
         let motionGroup = lib.layout.groups.keys.first!
         let homeGrid = board.grid
+        assert(!lib.p.hideNames && homeGrid.tooltipBounds.isEmpty)
         let homePageForMotion = board.page
         board.activate(motionGroup)
         let folderGrid = board.grid
+        assert(folderGrid.tooltipBounds.isEmpty)
         let folderScroll = board.scroller
         let reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let openingDuration = folderScroll.layer?.animation(forKey: "folderZoom")?.duration
         if !reducedMotion {
+          assert(openingDuration == 0.40)
           assert(homeGrid === folderGrid && board.reserveGrid.retainedItems != nil)
         }
         try? await Task.sleep(for: .milliseconds(265))
@@ -55,10 +59,26 @@
         }
         try? await Task.sleep(for: .milliseconds(50))
         board.activate(motionGroup)
-        try? await Task.sleep(for: .milliseconds(280))
+        try? await Task.sleep(for: .milliseconds(490))
         assert(board.folder == motionGroup && !board.sheet.isHidden && board.reserveScroller.isHidden)
         board.goBack()
-        try? await Task.sleep(for: .milliseconds(250))
+        if !reducedMotion {
+          let departing = board.reserveScroller.layer!
+          let flight = departing.animation(forKey: "folderZoom") as! CABasicAnimation
+          let end = (flight.toValue as! NSValue).caTransform3DValue
+          let parent = CALayer(), probe = CALayer()
+          parent.isGeometryFlipped = true
+          parent.addSublayer(probe)
+          probe.bounds = departing.bounds
+          probe.anchorPoint = departing.anchorPoint
+          probe.position = departing.position
+          probe.transform = end
+          let center = CGPoint(x: probe.bounds.midX, y: probe.bounds.midY)
+          let landing = probe.convert(center, to: parent)
+          assert(hypot(landing.x - board.folderOrigin.x, landing.y - board.folderOrigin.y) < 1)
+          assert(flight.duration == openingDuration)
+        }
+        try? await Task.sleep(for: .milliseconds(560))
         assert(board.sheet.isHidden && board.reserveScroller.isHidden)
         toggle()
         assert(closing)
@@ -327,7 +347,7 @@
           lib.undo()
           assert(lib.layout == initial)
           print("PASS fast app merge, centered zoom and label clearance")
-          print("PASS gap reorder and immediate CP -> Bộ gõ, persistence, undo and exit",lib.p.full, lib.p.scroll)
+          print("PASS gap reorder and immediate Sixtwo Stash -> Bộ gõ, persistence, undo and exit",lib.p.full, lib.p.scroll)
         }
         dropIntoFolder()
         let chat = board.visible.firstIndex { lib.name($0) == "ChatGPT" }!
@@ -429,8 +449,11 @@
         lib.p.corner = 4
         let hot = NSPoint(x: NSScreen.screens[0].frame.maxX - 1, y: 1)
         sampleCorner(hot, now: 1)
-        print("no instant pop", !panel.isVisible)
+        assert(!panel.isVisible)
         sampleCorner(hot, now: 1.05)
+        assert(panel.isVisible)
+        sampleCorner(hot, now: 1.12)
+        assert(!closing)
         lib.p.corner = 0
         for _ in 0..<10 {
           try? await Task.sleep(for: .milliseconds(30))

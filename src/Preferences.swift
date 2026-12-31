@@ -136,9 +136,9 @@ struct Preferences: View {
   @LocalState var rules = false
   @LocalState var feed = false
   @ObservedObject var updater = Updater.shared
-  let tabs = ["Chung", "Giao diện", "Ứng dụng", "Nâng cao", "Giới thiệu"]
+  let tabs = ["Chung", "Giao diện", "Ứng dụng", "Nâng cao"]
   let icons = [
-    "gearshape", "camera.macro", "square.dotted", "slider.horizontal.2.square", "info.circle",
+    "gearshape", "camera.macro", "square.dotted", "slider.horizontal.2.square",
   ]
   func title(_ name: String, first: Bool = false) -> some View {
     Text(name).font(.system(size: 13, weight: .semibold)).frame(
@@ -148,7 +148,7 @@ struct Preferences: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
-        ForEach(0..<5, id: \.self) { i in
+        ForEach(tabs.indices, id: \.self) { i in
           Button {
             tab = i
             cancelRecord()
@@ -169,8 +169,7 @@ struct Preferences: View {
           case 0: general
           case 1: interface
           case 2: apps
-          case 3: advanced
-          default: about
+          default: advanced
           }
         }.padding(.top, tab == 0 ? 10 : 20).padding(.bottom, 20).frame(width: 360)
       }.id(tab).scrollIndicators(.hidden)
@@ -199,7 +198,7 @@ struct Preferences: View {
       LoginStatusNote()
     }
     Card {
-      Row("Phím tắt",shortcutStatus.unavailable ? "Phím tắt đang bận. WMOS sẽ thử lại." : "") {
+      Row("Phím tắt",shortcutStatus.unavailable ? "Phím tắt đang bận. Sixtwo Launch sẽ thử lại." : "") {
         Button(
           recording
             ? "Nhấn tổ hợp phím…" : (lib.p.shortcut.isEmpty ? "Ghi phím tắt" : lib.p.shortcut)
@@ -418,7 +417,7 @@ struct Preferences: View {
     let panel = NSOpenPanel()
     if let directory {
       panel.directoryURL = directory
-      panel.message = "Chọn thư mục để WMOS tự cập nhật các ứng dụng đã giải nén (.app)."
+      panel.message = "Chọn thư mục để Sixtwo Launch tự cập nhật các ứng dụng đã giải nén (.app)."
     }
     panel.canChooseDirectories = true
     panel.canChooseFiles = false
@@ -439,13 +438,13 @@ struct Preferences: View {
   @ViewBuilder var advanced: some View {
     title("Hoạt động", first: true)
     Card {
-      Row("Hiển thị WMOS trên") {
+      Row("Hiển thị Sixtwo Launch trên") {
         Choice(
           ["Màn hình chính", "Màn hình có con trỏ", "Màn hình đang dùng", "Màn hình có Dock"],
           $lib.p.screen)
       }
       Divider()
-      Row("Về trang đầu", "Chọn thời điểm trở về trang đầu khi mở lại WMOS.") {
+      Row("Về trang đầu", "Chọn thời điểm trở về trang đầu khi mở lại Sixtwo Launch.") {
         Choice(
           [
             "Luôn luôn", "Sau 5 giây", "Sau 15 giây", "Sau 30 giây", "Sau 1 phút", "Sau 5 phút",
@@ -464,7 +463,7 @@ struct Preferences: View {
     Card {
       details(
         "Sao lưu bố cục",
-        "Nhập hoặc xuất bố cục WMOS để sao lưu, khôi phục hoặc chuyển sang máy khác.")
+        "Nhập hoặc xuất bố cục Sixtwo Launch để sao lưu, khôi phục hoặc chuyển sang máy khác.")
       Divider()
       HStack {
         Spacer()
@@ -502,6 +501,9 @@ struct Preferences: View {
         Divider()
         Row("Bản thử nghiệm") { Switch($updater.beta) }
       }.disabled(updater.url.isEmpty)
+      Button("Kiểm tra cập nhật…") {
+        if updater.url.isEmpty { feed = true } else { updater.check(true) }
+      }
     }
     title("Chẩn đoán")
     Card { Row("Nhật ký") { Button("Xuất") { save(true) } } }
@@ -513,42 +515,16 @@ struct Preferences: View {
         horizontal: false, vertical: true)
     }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 11)
   }
-  var about: some View {
-    VStack(spacing: 10) {
-      Image(nsImage: host.appIcon).resizable().frame(width: 112, height: 112)
-      Text("WMOS").font(.system(size: 24, weight: .bold))
-      Text("Phiên bản 1.15 (16)").foregroundStyle(.secondary)
-      Button("Kiểm tra cập nhật…") {
-        if updater.url.isEmpty { feed = true } else { updater.check(true) }
-      }
-      Card {
-        details(
-          "Mở ứng dụng",
-          "Gõ tên ứng dụng, dùng các phím mũi tên để chọn rồi nhấn Return. Nhấn Esc để quay lại.")
-        Divider()
-        details(
-          "Sắp xếp",
-          "Thả vào giữa biểu tượng để gom ứng dụng, thả vào khoảng trống để đổi vị trí. Kéo ra ngoài thư mục để trở về lưới. Giữ ở mép trái hoặc phải để chuyển trang. Nhấn ⌘Z để hoàn tác."
-        )
-        Divider()
-        details(
-          "Quyền riêng tư",
-          "Bố cục và số lần mở ứng dụng được lưu trên máy Mac này. WMOS chỉ kết nối đến nguồn cập nhật bạn thiết lập."
-        )
-      }.padding(.top, 14)
-      Button("Thoát WMOS") { NSApp.terminate(nil) }
-    }
-  }
   func save(_ logs: Bool) {
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = logs ? "WMOS.log" : "WMOS.wmos"
+    panel.nameFieldStringValue = logs ? "Sixtwo Launch.log" : "Sixtwo Launch.wmos"
     panel.prompt = "Xuất"
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let data =
         logs
         ? Data(
-          (["WMOS 1.15", ProcessInfo.processInfo.operatingSystemVersionString] + lib.log).joined(
+          (["Sixtwo Launch \(launchVersion)", ProcessInfo.processInfo.operatingSystemVersionString] + lib.log).joined(
             separator: "\n"
           ).utf8)
         : try JSONEncoder().encode(
@@ -565,7 +541,7 @@ struct Preferences: View {
       let v = try? JSONDecoder().decode(Backup.self, from: data), v.version == 1, v.layout.valid(),
       (3...12).contains(v.columns), (2...8).contains(v.rows)
     else {
-      host.alert("Tệp sao lưu WMOS không hợp lệ.")
+      host.alert("Tệp sao lưu Sixtwo Launch không hợp lệ.")
       return
     }
     if host.confirm(
@@ -588,7 +564,7 @@ struct Preferences: View {
       path = url
     }
     if host.confirm(
-      "Khôi phục bố cục?", "Thư mục và thứ tự ứng dụng trong WMOS sẽ được thay thế.", "Khôi phục"),
+      "Khôi phục bố cục?", "Thư mục và thứ tự ứng dụng trong Sixtwo Launch sẽ được thay thế.", "Khôi phục"),
       !lib.restoreLegacy(path)
     {
       host.alert("Không đọc được bố cục Launchpad phù hợp.")

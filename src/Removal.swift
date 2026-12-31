@@ -240,7 +240,7 @@ struct Removal: View {
     guard pieces.first(where: { $0.match == .app })?.unchanged == true,
       items.allSatisfy({ $0.unchanged })
     else {
-      host.alert("Danh sách tệp đã thay đổi", "WMOS sẽ quét lại trước khi bạn tiếp tục.")
+      host.alert("Danh sách tệp đã thay đổi", "Sixtwo Launch sẽ quét lại trước khi bạn tiếp tục.")
       scanID += 1
       return
     }

@@ -23,7 +23,7 @@ import SwiftUI
             || Bundle.main.bundleURL.path.hasPrefix(
               FileManager.default.homeDirectoryForCurrentUser.path + "/Applications/")
         else {
-          message = "Hãy kéo ứng dụng vào thư mục Ứng dụng rồi mở lại để đăng ký."
+          message = "Hãy mở ứng dụng đã cài trong thư mục Ứng dụng để đăng ký."
           return
         }
         if service.status != .enabled && service.status != .requiresApproval {

@@ -5,11 +5,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>vi</string>
 	<key>CFBundleDisplayName</key>
-	<string>WMOS</string>
+	<string>Sixtwo Launch</string>
 	<key>CFBundleExecutable</key>
-	<string>WMOS</string>
+	<string>Sixtwo Launch</string>
 	<key>CFBundleIconFile</key>
-	<string>WMOS.icns</string>
+	<string>Sixtwo Launch.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>vn.wmos.launcher</string>
 	<key>CFBundleLocalizations</key>
@@ -17,19 +17,19 @@
 		<string>vi</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>WMOS</string>
+	<string>Sixtwo Launch</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.18</string>
+	<string>1.25</string>
 	<key>CFBundleVersion</key>
-	<string>19</string>
+	<string>26</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>WMOS dùng Finder để chuyển mục bạn đã xác nhận vào Thùng rác, xem thông tin ứng dụng hoặc thêm vào Dock.</string>
+	<string>Sixtwo Launch dùng Finder để chuyển mục bạn đã xác nhận vào Thùng rác, xem thông tin ứng dụng hoặc thêm vào Dock.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>

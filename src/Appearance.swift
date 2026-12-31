@@ -3,31 +3,12 @@ import AppKit
 @MainActor func statusImage(_ index: Int) -> NSImage? {
   if index == 4 { return nil }
   let alternatives = [
-    1: "square.grid.3x3.fill", 2: "square.grid.2x2", 3: "w.circle.fill", 5: "command",
+    1: "square.grid.3x3.fill", 2: "square.grid.2x2", 3: "l.circle.fill", 5: "command",
   ]
   if let symbol = alternatives[index] {
-    return NSImage(systemSymbolName: symbol, accessibilityDescription: "WMOS")
+    return NSImage(systemSymbolName: symbol, accessibilityDescription: "Sixtwo Launch")
   }
-  // The lifted tile of mark A, optically aligned at menu bar size.
-  let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-    NSColor.black.setFill()
-    for (x, y) in [(1, 1), (1, 10), (10, 1)] {
-      NSBezierPath(
-        roundedRect: NSMakeRect(CGFloat(x), CGFloat(y), 7, 7),
-        xRadius: 1.8, yRadius: 1.8
-      ).fill()
-    }
-    let diamond = NSBezierPath(roundedRect: NSMakeRect(-3, -3, 6, 6), xRadius: 1.35, yRadius: 1.35)
-    var transform = AffineTransform()
-    transform.translate(x: 14, y: 14)
-    transform.rotate(byDegrees: 45)
-    diamond.transform(using: transform)
-    diamond.fill()
-    return true
-  }
-  image.isTemplate = true
-  image.accessibilityDescription = "WMOS"
-  return image
+  return launchSymbol()
 }
 
 extension Prefs {
@@ -54,6 +35,7 @@ extension Launcher {
       photo.wantsLayer = true
       photo.layer?.backgroundColor = NSColor(white: 0.11, alpha: 1).cgColor
       let wallpaperLayer = CALayer()
+      self.wallpaperLayer = wallpaperLayer
       wallpaperLayer.frame = photo.bounds
       wallpaperLayer.contentsGravity = .resizeAspectFill
       photo.layer?.addSublayer(wallpaperLayer)

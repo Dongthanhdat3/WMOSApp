@@ -89,6 +89,7 @@ final class Board: Flipped, NSTextFieldDelegate {
   let motion = PageMotion()
   var interactionActive: Bool {
     grid.session != nil || motion.engaged || scroller.layer?.animation(forKey: "folderZoom") != nil
+      || Launcher.shared.surface?.layer?.animation(forKey: "corner") != nil
   }
   private var dotButtons = [NSButton]()
   var folderMotionID = 0
@@ -249,10 +250,15 @@ final class Board: Flipped, NSTextFieldDelegate {
       0, 0, width, max(height, ceil(CGFloat(visible.count) / CGFloat(lib.p.cols)) * grid.ch))
     grid.needsDisplay = true
     grid.syncTiles()
-    if grid.bounds != grid.tooltipBounds {
+    // A newly opened folder can land under a stationary pointer.
+    // Only ask AppKit for hover labels in icon-only mode.
+    let tooltipBounds = lib.p.hideNames ? grid.bounds : .zero
+    if tooltipBounds != grid.tooltipBounds {
       grid.removeAllToolTips()
-      grid.addToolTip(grid.bounds, owner: grid, userData: nil)
-      grid.tooltipBounds = grid.bounds
+      if !tooltipBounds.isEmpty {
+        grid.addToolTip(tooltipBounds, owner: grid, userData: nil)
+      }
+      grid.tooltipBounds = tooltipBounds
     }
     grid.updateAccessibility()
     syncPageControls()
@@ -360,7 +366,15 @@ final class Board: Flipped, NSTextFieldDelegate {
       refresh()
       scroller.contentView.scroll(to: homeOffset)
       scroller.reflectScrolledClipView(scroller.contentView)
-      if animated { folderMotion(opening: false, reversing: true) }
+      if animated {
+        // Layout or scroll position can change while a folder is open.
+        if let index = visible.firstIndex(of: oldFolder) {
+          let icon = grid.icon(index)
+          let center = convert(NSPoint(x: icon.midX, y: icon.midY), from: grid)
+          if scroller.frame.contains(center) { folderOrigin = center }
+        }
+        folderMotion(opening: false, reversing: true)
+      }
     }
     window?.makeFirstResponder(field)
     syncCaret()
@@ -589,7 +603,7 @@ final class Board: Flipped, NSTextFieldDelegate {
     }
     m.split()
     m.add("Đóng", "xmark") { Launcher.shared.dismiss() }
-    m.add("Thoát WMOS", "power") { NSApp.terminate(nil) }.keyEquivalent = "q"
+    m.add("Thoát Sixtwo Launch", "power") { NSApp.terminate(nil) }.keyEquivalent = "q"
     return m
   }
 }

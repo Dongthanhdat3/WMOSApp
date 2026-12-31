@@ -320,6 +320,7 @@ extension Board {
   func clearFolderMotion() {
     folderMotionID &+= 1
     exitingFolder = nil
+    for chip in chips { chip.layer?.removeAnimation(forKey: "folderReveal") }
     reserveScroller.isHidden = true
     sheet.isHidden = folder == nil
     for view in [sheet, scroller, reserveScroller] {
@@ -372,15 +373,33 @@ extension Board {
     let token = folderMotionID
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    let duration: CFTimeInterval = opening ? 0.24 : 0.21
-    let curve = CAMediaTimingFunction(controlPoints: 0.24, 0.68, 0.32, 1)
+    // Both planes use one clock, including when the gesture reverses.
+    let duration: CFTimeInterval = 0.40
+    let curve = CAMediaTimingFunction(name: .easeInEaseOut)
+    CATransaction.setCompletionBlock { [weak self] in
+      Task { @MainActor in
+        guard let self, self.folderMotionID == token else { return }
+        self.clearFolderMotion()
+      }
+    }
+    for chip in chips { chip.layer?.removeAnimation(forKey: "folderReveal") }
     for view in [sheet, group, home] {
       guard let layer = view.layer else { continue }
       let isHome = view === home
       let entering = isHome ? !opening : opening
       let anchor = view.convert(folderOrigin, from: self)
-      let scale = isHome ? 1.025 : max(0.09, min(0.23, grid.side / max(1, sheet.bounds.width)))
-      let small = zoom(layer, scale: scale, toward: anchor)
+      // Pin the *centre* of the shrunken sheet to the preview, even at the
+      // edges. Scaling about the pointer leaves the final image off-centre.
+      let scale = 0.79 * grid.side / max(1, sheet.bounds.width)
+      // AppKit commonly places the layer anchor at (0, 0), not (0.5, 0.5).
+      let centerOffset = CGPoint(
+        x: layer.bounds.width * (0.5 - layer.anchorPoint.x),
+        y: layer.bounds.height * (0.5 - layer.anchorPoint.y))
+      let small = isHome
+        ? zoom(layer, scale: 1.025, toward: anchor)
+        : CATransform3DScale(CATransform3DMakeTranslation(
+            folderOrigin.x - layer.position.x - scale * centerOffset.x,
+            folderOrigin.y - layer.position.y - scale * centerOffset.y, 0), scale, scale, 1)
       let priorMove = layer.animation(forKey: "folderZoom") as? CABasicAnimation
       let priorFade = layer.animation(forKey: "appear") as? CABasicAnimation
       let usePrior = reversing || isHome
@@ -403,15 +422,18 @@ extension Board {
         : NSNumber(value: entering ? 0 : 1)
       fade.toValue = entering ? 1 : 0
       fade.duration = duration
-      fade.timingFunction = entering ? curve : CAMediaTimingFunction(name: .easeIn)
-      fade.fillMode = .forwards
+      fade.timingFunction = curve
+      if isHome && entering {
+        for chip in chips where !chip.isHidden {
+          guard let reveal = fade.copy() as? CABasicAnimation else { continue }
+          reveal.fromValue = 0
+          chip.layer?.add(reveal, forKey: "folderReveal")
+        }
+      }
+      fade.fillMode = .both
       fade.isRemovedOnCompletion = false
       layer.add(fade, forKey: "appear")
     }
     CATransaction.commit()
-    DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
-      guard let self, self.folderMotionID == token else { return }
-      self.clearFolderMotion()
-    }
   }
 }

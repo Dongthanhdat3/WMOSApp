@@ -1,0 +1,11 @@
+{
+  "name": "Sixtwo",
+  "version": 4,
+  "composition": {"canvas":1024,"cornerRadius":230,"edge":"full bleed"},
+  "material": "Satin metal, machined edges and softly shaded insets",
+  "icons": {
+    "Stash": {"source":"Stash.png","meaning":"Silver organizer with three staggered file tabs"},
+    "Launch": {"source":"Launch.png","meaning":"Graphite drive, silver Apple emblem and Finder disc"}
+  },
+  "export": {"sizes":[16,32,128,256,512],"scales":[1,2],"format":"ICNS"}
+}

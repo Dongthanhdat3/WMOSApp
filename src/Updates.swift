@@ -49,7 +49,7 @@ struct Release: Decodable {
         guard
           let release = releases.filter({ beta || $0.beta != true }).max(by: {
             $0.version.compare($1.version, options: .numeric) == .orderedAscending
-          }), release.version.compare("1.15", options: .numeric) == .orderedDescending
+          }), release.version.compare(launchVersion, options: .numeric) == .orderedDescending
         else {
           if manual { host.alert("Bạn đang dùng phiên bản mới nhất.") }
           return
@@ -61,7 +61,7 @@ struct Release: Decodable {
         guard
           download
             || host.confirm(
-              "Đã có WMOS \(release.version)",
+              "Đã có Sixtwo Launch \(release.version)",
               "Tải bộ cài từ \(feed.host ?? "") vào thư mục Tải về?", "Tải về")
         else { return }
         let (file, reply) = try await URLSession.shared.download(from: release.url)
@@ -72,18 +72,18 @@ struct Release: Decodable {
         else { throw URLError(.cannotDecodeContentData) }
         let dest = try fm.url(
           for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: false
-        ).appendingPathComponent("WMOS-\(release.sha256.prefix(8)).dmg")
+        ).appendingPathComponent("Sixtwo Launch-\(release.sha256.prefix(8)).dmg")
         try fm.moveItem(at: file, to: dest)
         UserDefaults.standard.set(release.sha256, forKey: "notified")
         if manual {
           NSWorkspace.shared.activateFileViewerSelecting([dest])
         } else {
           host.alert(
-            "Đã tải WMOS \(release.version)",
+            "Đã tải Sixtwo Launch \(release.version)",
             "Mở \(dest.lastPathComponent) trong thư mục Tải về để cài đặt.")
         }
       } catch {
-        Library.shared.note("Không thể cập nhật WMOS.")
+        Library.shared.note("Không thể cập nhật Sixtwo Launch.")
         if manual { host.alert("Không kiểm tra được bản cập nhật", error.localizedDescription) }
       }
     }
@@ -95,9 +95,9 @@ struct FeedSettings: View {
   @Environment(\.dismiss) var dismiss
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text("Nguồn cập nhật WMOS").font(.headline)
+      Text("Nguồn cập nhật Sixtwo Launch").font(.headline)
       Text(
-        "Chỉ nhập địa chỉ HTTPS của nhà phát hành bạn tin cậy. WMOS tải bộ cài vào thư mục Tải về và để bạn quyết định khi nào cài."
+        "Chỉ nhập địa chỉ HTTPS của nhà phát hành bạn tin cậy. Sixtwo Launch tải bộ cài vào thư mục Tải về và để bạn quyết định khi nào cài."
       )
       TextField("Địa chỉ tệp JSON", text: $source)
       Text(
@@ -117,3 +117,5 @@ struct FeedSettings: View {
     }.frame(width: 320).padding(20).onAppear { source = updater.url }
   }
 }
+
+var launchVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.20" }

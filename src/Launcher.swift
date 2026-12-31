@@ -34,6 +34,7 @@ import SwiftUI
     let screen: NSScreen
     let reduced, contrast: Bool
   }
+  weak var wallpaperLayer: CALayer?
   private var surfaceKey: SurfaceKey?
   var margin: NSPanel?
   var cornerSince: TimeInterval?
@@ -49,9 +50,9 @@ import SwiftUI
     DistributedNotificationCenter.default().addObserver(
       self, selector: #selector(reopen), name: .init("vn.wmos.toggle"), object: nil)
     let menu = NSMenu()
-    let application = menu.sub("WMOS")
+    let application = menu.sub("Sixtwo Launch")
     application.add("Cài đặt…") { self.settings() }.keyEquivalent = ","
-    application.add("Thoát WMOS") { NSApp.terminate(nil) }.keyEquivalent = "q"
+    application.add("Thoát Sixtwo Launch") { NSApp.terminate(nil) }.keyEquivalent = "q"
     let edit = menu.sub("Sửa")
     for (title, sel, k) in [
       ("Hoàn tác", "undo:", "z"), ("Cắt", "cut:", "x"), ("Sao chép", "copy:", "c"),
@@ -69,7 +70,7 @@ import SwiftUI
     status.button?.target = self
     status.button?.action = #selector(statusClicked)
     status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-    status.button?.toolTip = "WMOS"
+    status.button?.toolTip = "Sixtwo Launch"
     lib.changed = { [weak self] in
       guard let self else { return }
       self.updateCornerTimer()
@@ -182,7 +183,7 @@ import SwiftUI
       }
       m.split()
     }
-    m.add("Mở WMOS") { self.show() }
+    m.add("Mở Sixtwo Launch") { self.show() }
     m.add("Cài đặt…") { self.settings() }
     return m
   }
@@ -207,7 +208,7 @@ import SwiftUI
     NSApp.applicationIconImage = appIcon
   }
   private(set) lazy var appIcon: NSImage = {
-    if let url = Bundle.main.url(forResource: "WMOS", withExtension: "icns"),
+    if let url = Bundle.main.url(forResource: "Sixtwo Launch", withExtension: "icns"),
       let image = NSImage(contentsOf: url)
     {
       return image
@@ -248,7 +249,7 @@ import SwiftUI
     let appearing = !panel.isVisible
     let p = lib.p
     let full = p.full
-    if Date().timeIntervalSince(lastScan) > 8 {
+    if !appearing && Date().timeIntervalSince(lastScan) > 8 {
       lastScan = Date()
       lib.scan()
     }
@@ -278,7 +279,7 @@ import SwiftUI
       size: rect.size, prefs: p, screen: screen,
       reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency,
       contrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
-    if key != surfaceKey || surface == nil || board.window !== panel || (full && p.wallpaper) {
+    if key != surfaceKey || surface == nil || board.window !== panel {
       surfaceKey = key
       let container = Backdrop(frame: NSRect(origin: .zero, size: rect.size))
       container.wantsLayer = true
@@ -289,10 +290,14 @@ import SwiftUI
       container.addSubview(board)
       surface = container
       panel.contentView = container
+    } else if full && p.wallpaper, let wallpaperLayer {
+      desktop.prepare(screen, in: wallpaperLayer)
     }
     board.begin()
     panel.animationBehavior = .none
     panel.isMovableByWindowBackground = !full
+    // Commit the first grid frame before the zoom starts.
+    if appearing { surface?.displayIfNeeded() }
     panel.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     if full && p.hideDock { NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar] }
@@ -347,7 +352,7 @@ import SwiftUI
       w.isReleasedWhenClosed = false
       w.titleVisibility = .hidden
       w.titlebarAppearsTransparent = true
-      w.title = "Cài đặt WMOS"
+      w.title = "Cài đặt Sixtwo Launch"
       w.appearance = NSAppearance(named: .aqua)
       w.backgroundColor = .white
       w.isMovableByWindowBackground = true
@@ -424,11 +429,11 @@ import SwiftUI
       return
     }
     let distance =
-      NSScreen.screens.map { s in
+      NSScreen.screens.reduce(CGFloat.infinity) { nearest, s in
         let r = s.frame
-        return max(
-          abs(pt.x - (c % 2 == 1 ? r.minX : r.maxX)), abs(pt.y - (c <= 2 ? r.maxY : r.minY)))
-      }.min() ?? .infinity
+        return min(nearest, max(
+          abs(pt.x - (c % 2 == 1 ? r.minX : r.maxX)), abs(pt.y - (c <= 2 ? r.maxY : r.minY))))
+      }
     if distance > 14 { inside = false }
     guard distance < 4, !inside else {
       cornerSince = nil
@@ -476,7 +481,7 @@ import SwiftUI
     onRecord?()
     if e.keyCode != 53 && !shortcut.change(to: .init(lib.p.code, lib.p.mods)) {
       lib.p = previous
-      alert("Phím tắt đang được sử dụng.", "WMOS giữ phím tắt trước đó. Hãy chọn tổ hợp khác.")
+      alert("Phím tắt đang được sử dụng.", "Sixtwo Launch giữ phím tắt trước đó. Hãy chọn tổ hợp khác.")
     }
     return nil
   }
@@ -485,9 +490,9 @@ import SwiftUI
     guard !UserDefaults.standard.bool(forKey: key) else { return }
     UserDefaults.standard.set(true, forKey: key)
     let alert = NSAlert()
-    alert.messageText = "Thiết lập WMOS"
+    alert.messageText = "Thiết lập Sixtwo Launch"
     alert.informativeText = "Finder giúp chuyển ứng dụng vào Thùng rác. Trợ năng hỗ trợ phím tắt và cử chỉ. Bạn có thể đổi quyền trong Cài đặt hệ thống của macOS."
-    let finder = NSButton(checkboxWithTitle: "Cho WMOS yêu cầu Finder hỗ trợ", target: nil, action: nil)
+    let finder = NSButton(checkboxWithTitle: "Cho Sixtwo Launch yêu cầu Finder hỗ trợ", target: nil, action: nil)
     let control = NSButton(checkboxWithTitle: "Trợ năng cho phím tắt và cử chỉ", target: nil, action: nil)
     finder.state = .on
     control.isEnabled = !AXIsProcessTrusted()
@@ -513,7 +518,7 @@ import SwiftUI
         let finder = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
         return AEDeterminePermissionToAutomateTarget(finder.aeDesc, typeWildCard, typeWildCard, true)
       }.value
-      if result != noErr { alert("Finder chưa được cấp quyền", "WMOS vẫn có thể gỡ ứng dụng mà tài khoản của bạn được phép di chuyển.") }
+      if result != noErr { alert("Finder chưa được cấp quyền", "Sixtwo Launch vẫn có thể gỡ ứng dụng mà tài khoản của bạn được phép di chuyển.") }
       if thenControl { requestControl() }
     }
   }

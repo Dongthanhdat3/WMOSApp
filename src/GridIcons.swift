@@ -5,7 +5,8 @@ import AppKit
 extension Item {
   nonisolated func renderedIcon() -> CGImage? {
     autoreleasepool {
-      let source = iconSource?.image() ?? NSWorkspace.shared.icon(forFile: path)
+      let direct = iconSource?.image()
+      let source = direct ?? NSWorkspace.shared.icon(forFile: path)
       let pixels = 192
       guard
         let bitmap = NSBitmapImageRep(
@@ -18,9 +19,28 @@ extension Item {
       defer { NSGraphicsContext.restoreGraphicsState() }
       NSGraphicsContext.current = context
       context.imageInterpolation = .high
-      source.draw(
-        in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero, operation: .copy,
-        fraction: 1)
+      let bounds = NSRect(x: 0, y: 0, width: pixels, height: pixels)
+      source.draw(in: bounds, from: .zero, operation: .copy, fraction: 1)
+      // Direct ICNS reads bypass the macOS icon compositor. Only inset a
+      // full-bleed rounded tile, never an already framed or system icon.
+      if direct != nil {
+        let end = pixels - 1, mid = pixels / 2
+        func alpha(_ x: Int, _ y: Int) -> CGFloat {
+          bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0
+        }
+        if alpha(0, mid) > 0.95, alpha(end, mid) > 0.95,
+          alpha(mid, 0) > 0.95, alpha(mid, end) > 0.95,
+          alpha(0, 0) < 0.05, alpha(end, 0) < 0.05,
+          alpha(0, end) < 0.05, alpha(end, end) < 0.05
+        {
+          // The system tile spans 824 of 1024 units. Round each margin
+          // equally to align the artwork to whole pixels at cache size.
+          let inset = (bounds.width * 100 / 1024).rounded()
+          context.cgContext.clear(bounds)
+          source.draw(in: bounds.insetBy(dx: inset, dy: inset), from: .zero,
+                      operation: .copy, fraction: 1)
+        }
+      }
       return bitmap.cgImage
     }
   }
